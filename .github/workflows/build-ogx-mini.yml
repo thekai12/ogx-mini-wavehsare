@@ -1,4 +1,4 @@
-name: Build OGX-Mini (Waveshare RP2350 USB Host, v1.0.0a4)
+name: Build OGX-Mini (Waveshare RP2350 USBH, v1.0.0a4)
 
 on:
   workflow_dispatch:
@@ -21,23 +21,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake build-essential gcc-arm-none-eabi binutils-arm-none-eabi python3
 
-      # Optional: show available boards/tokens to confirm everything
-      - name: Show boards and config hints
+      - name: Show boards and CMake hints
         run: |
           echo "Boards dir:"
           ls -lah Firmware/pico/boards || true
-          echo "Search for OGXM_BOARD tokens (if any are used in this branch):"
-          grep -Rni "OGXM_BOARD" Firmware/pico || true
+          echo "Top of CMakeLists.txt:"
+          sed -n '1,60p' Firmware/pico/CMakeLists.txt || true
 
-      - name: Configure (PICO_BOARD=WAVESHARE_RP2350_USBH)
+      - name: Configure (BOARD=WAVESHARE_RP2350_USBH)
         working-directory: Firmware/pico
         run: |
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DPICO_BOARD=WAVESHARE_RP2350_USBH \
-            -DPICO_PLATFORM=rp2350
-          echo "---- Cache preview ----"
-          cmake -LA -B build | sed -n '1,200p'
+            -DBOARD=WAVESHARE_RP2350_USBH
+          cmake -LA -B build | sed -n '1,200p' || true
 
       - name: Build
         working-directory: Firmware/pico
