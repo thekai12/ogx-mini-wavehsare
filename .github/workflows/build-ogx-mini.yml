@@ -1,4 +1,4 @@
-name: Build OGX-Mini (Waveshare RP2350-USB-A, v1.0.0a4)
+name: Build OGX-Mini (Waveshare RP2350 USB Host, v1.0.0a4)
 
 on:
   workflow_dispatch:
@@ -6,6 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout OGX-Mini v1.0.0a4
         uses: actions/checkout@v4
@@ -20,35 +21,36 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake build-essential gcc-arm-none-eabi binutils-arm-none-eabi python3
 
-      # Optional: show available board tokens to confirm the exact name
-      - name: Show board options
+      # Optional: show available boards/tokens to confirm everything
+      - name: Show boards and config hints
         run: |
-          echo "---- Begin board_config.h ----"
-          sed -n '1,240p' Firmware/RP2040/src/board_config.h || true
-          echo "---- Grep waveshare/rp2350 tokens ----"
-          grep -nEi 'waveshare|rp2350|OGXM_BOARD' Firmware/RP2040/src/board_config.h || true
-          echo "---- End board_config.h ----"
+          echo "Boards dir:"
+          ls -lah Firmware/pico/boards || true
+          echo "Search for OGXM_BOARD tokens (if any are used in this branch):"
+          grep -Rni "OGXM_BOARD" Firmware/pico || true
 
-      - name: Configure (WAVESHARE_RP2350_USB_A)
-        working-directory: Firmware/RP2040
+      - name: Configure (PICO_BOARD=WAVESHARE_RP2350_USBH)
+        working-directory: Firmware/pico
         run: |
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DOGXM_BOARD=WAVESHARE_RP2350_USB_A
+            -DPICO_BOARD=WAVESHARE_RP2350_USBH \
+            -DPICO_PLATFORM=rp2350
+          echo "---- Cache preview ----"
           cmake -LA -B build | sed -n '1,200p'
 
       - name: Build
-        working-directory: Firmware/RP2040
+        working-directory: Firmware/pico
         run: cmake --build build --config Release -j
 
       - name: List build outputs
-        working-directory: Firmware/RP2040/build
+        working-directory: Firmware/pico/build
         run: ls -lah || true
 
       - name: Upload UF2 artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ogx-mini-waveshare_rp2350_usb_a-v1.0.0a4
+          name: ogx-mini-WAVESHARE_RP2350_USBH-v1.0.0a4
           path: |
-            Firmware/RP2040/build/**/*.uf2
-            Firmware/RP2040/build/*.uf2
+            Firmware/pico/build/**/*.uf2
+            Firmware/pico/build/*.uf2
