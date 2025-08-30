@@ -1,0 +1,44 @@
+name: Build OGX-Mini (Waveshare RP2350-USB-A from PR #108)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout OGX-Mini PR #108
+        uses: actions/checkout@v4
+        with:
+          repository: wiredopposite/OGX-Mini
+          ref: refs/pull/108/head
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake build-essential gcc-arm-none-eabi binutils-arm-none-eabi python3
+
+      - name: Configure (waveshare_rp2350_usb_a)
+        working-directory: Firmware/RP2040
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOGXM_BOARD=waveshare_rp2350_usb_a
+
+      - name: Build
+        working-directory: Firmware/RP2040
+        run: cmake --build build --config Release -j
+
+      - name: Show build outputs
+        working-directory: Firmware/RP2040/build
+        run: ls -lah || true
+
+      - name: Upload UF2 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ogx-mini-waveshare_rp2350_usb_a
+          path: |
+            Firmware/RP2040/build/**/*.uf2
+            Firmware/RP2040/build/*.uf2
